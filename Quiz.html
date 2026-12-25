@@ -1,0 +1,288 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>1 z 10, rodzinny quiz</title>
+<style>
+:root{--text:#f6f8ff;--soft:#c3cee7;--dim:#afbedc;--gold:#ffcf64;--ink:#201908;--mint:#55ebc3;--desk:#1d2b4d;--panel:#202e50;--line:#39496d;--deep:#101a31}
+*{box-sizing:border-box}html{scrollbar-gutter:stable}
+body{margin:0;background:radial-gradient(ellipse at 75% 0,#223365,transparent 58%),#090f22;color:var(--text);font:17px/1.45 Bahnschrift,"DIN Alternate","Roboto Condensed","Segoe UI",sans-serif;min-height:100vh}
+main{max-width:1440px;min-height:100vh;min-height:100dvh;margin:auto;padding:0 clamp(16px,3vw,48px);display:flex;flex-direction:column}
+h1,h2,p,ol{margin:0;padding:0}
+
+/* przyciski i pola */
+button,input,select{font:inherit;color:inherit;border:0;border-radius:4px;max-width:100%;min-width:0;touch-action:manipulation}
+button,select{cursor:pointer;background:var(--panel);padding:11px 18px;min-height:46px}
+button:hover:enabled,select:hover{background:#2b3c66}
+/* bez .pick: transform zawęziłby jego pole klikania z całego stanowiska do przycisku */
+button:not(.pick):active:enabled{transform:translateY(1px)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+option{background:var(--panel)}
+button.gold{background:var(--gold);color:var(--ink);font-weight:600;padding-inline:26px}
+button.gold:hover:enabled{background:#ffdc8c}
+button.yes{background:#134540;color:#77f5cb}
+button.yes:hover:enabled{background:#1a5a53}
+button.no{background:#482339;color:#ff9eb2}
+button.no:hover:enabled{background:#5d2e4a}
+button.quiet{background:none;color:var(--dim);padding-inline:10px}
+button.quiet:hover:enabled{color:var(--text);text-decoration:underline;text-underline-offset:5px}
+
+/* pytanie: kliknięcie pokazuje i chowa odpowiedź */
+button.ask,button.ask:hover:enabled{display:block;background:none;padding:0;min-height:0;text-align:left;letter-spacing:inherit;text-wrap:inherit}
+
+/* górny pasek */
+header{display:flex;align-items:center;gap:6px 34px;flex-wrap:wrap;padding:18px 0}
+.logo{font-size:36px;line-height:1;font-weight:700;font-stretch:75%}
+.stages{display:flex;gap:24px;list-style:none;color:#8696bb}
+.stages [aria-current]{color:var(--text);box-shadow:0 3px var(--gold)}
+#tools{display:flex;flex-wrap:wrap;margin:0 -10px 0 auto}
+
+/* środek: jedna rzecz naraz */
+#app{flex:1;display:flex;flex-direction:column}
+.floor{position:relative;flex:1;padding:clamp(18px,5vh,56px) 0 28px}
+h1{font-size:clamp(28px,3.5vw,50px);line-height:1.14;font-weight:600;letter-spacing:-.01em;max-width:24em;text-wrap:balance;overflow-wrap:anywhere}
+.meta{display:flex;align-items:center;flex-wrap:wrap;gap:2px 22px;color:var(--dim);margin-bottom:12px}
+.meta :first-child{color:var(--gold)}
+/* numer pytania w finale; złoty pierścień wypełnia się do ostatniego pytania */
+.meta>:has(.count){display:contents}
+.floor:has(.count) :is(h1,.hint){margin-right:170px}
+.count{position:absolute;right:0;top:clamp(18px,5vh,56px);display:grid;place-items:center;width:132px;height:132px;border-radius:50%;font-size:66px;line-height:1;font-weight:700;font-stretch:75%;color:var(--text);background:radial-gradient(circle closest-side,var(--deep) calc(100% - 9px),transparent calc(100% - 8px)),conic-gradient(var(--gold) var(--p),var(--line) 0)}
+.hint{color:var(--soft);font-size:19px;max-width:38em;margin-top:12px}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:26px}
+.row label{display:flex;align-items:center;gap:10px;color:var(--dim);margin-right:16px}
+.row select{color:var(--text)}
+.reply{min-height:52px;margin-top:20px}
+.reply strong{color:#77f5cb;font-size:clamp(23px,2.4vw,34px);line-height:1.2;font-weight:600;overflow-wrap:anywhere}
+.row>.quiet:first-child{margin-left:-10px}
+/* ocena odpowiedzi: pasek zawsze przy dolnej krawędzi ekranu, niezależnie od długości pytania */
+.row.verdict{position:sticky;bottom:0;z-index:1;margin:0;padding:12px 0;min-height:80px;background:var(--deep);box-shadow:0 0 0 100vmax var(--deep);clip-path:inset(0 -100vmax)}
+.verdict .yes+.no+.quiet,.verdict>.quiet:first-child{margin-left:auto}
+.verdict button{min-width:132px;min-height:56px;font-size:20px;font-weight:600}
+.verdict .quiet{min-width:0;font-size:17px;font-weight:400}
+.sound{margin-top:14px;gap:4px;color:var(--dim)}
+.sound button.quiet{text-decoration:underline;text-decoration-color:#5a6c96;text-underline-offset:5px}
+.log{display:flex;flex-wrap:wrap;gap:4px 24px;justify-content:space-between;color:var(--dim);font-size:15px;min-height:22px;margin-bottom:14px}
+#msg{color:#ffbd86}
+
+/* stanowiska */
+.desks{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:5px}
+article{position:relative;container-type:inline-size;display:flex;flex-direction:column;min-width:0;min-height:236px;margin-top:22px;padding:0 12px 18px;background:var(--desk);border-radius:5px 5px 0 0}
+.lamps{display:flex;gap:9px;margin:0 -12px;padding:11px 12px;background:var(--deep);border-radius:5px 5px 0 0}
+.lamps i{width:15px;height:15px;border-radius:50%;background:#2b3859}
+.lamps .on{background:var(--mint);box-shadow:0 0 10px #55ebc380}
+.lamps .lost{animation:lost 1.1s steps(1) both}
+@keyframes lost{0%,24%,48%{background:#ff9eb2;box-shadow:0 0 14px #ff9eb2}12%,36%,100%{background:#2b3859;box-shadow:none}}
+.num{font-size:clamp(58px,58cqi,104px);line-height:1;font-weight:700;font-stretch:75%;letter-spacing:-.02em;margin-top:12px}
+h2{hyphens:auto;font-size:20px;font-stretch:75%;line-height:1.2;font-weight:600;overflow-wrap:anywhere}
+.pts{font-size:27px;line-height:1.2;font-weight:600;color:var(--gold);margin-top:4px}
+.state{color:var(--dim);font-size:15px;line-height:1.3;margin-top:5px}
+article input{width:100%;background:var(--deep);padding:10px;margin-top:4px}
+article input::placeholder{color:#8f9ec2;opacity:1}
+.pick{margin-top:auto;padding:8px 4px;background:var(--deep);color:var(--gold);font-weight:600}
+.pick::after{content:"";position:absolute;inset:0}
+article>:has(+.pick){margin-bottom:12px}
+article:has(.pick:hover){background:#2b3c66}
+article.owner .num{color:var(--gold)}
+article.active{background:var(--gold);color:var(--ink);margin-top:0}
+article.active :is(.pts,.state){color:var(--ink)}
+article.out{background:#131d38;margin-top:52px;min-height:206px}
+article.out :is(.num,h2,.pts){color:#7383a8}
+article.out .state{color:#8f9ec2}
+
+@media(min-width:1001px){@container(min-width:230px){.num{font-size:120px}h2{font-size:27px;font-stretch:100%}.pts{font-size:36px}}@container(min-width:300px){.pts{position:absolute;right:16px;top:50px;font-size:60px;line-height:1.1;font-stretch:75%}}}
+@media(min-width:1001px) and (max-height:740px){
+ header{padding:8px 0}.floor{padding:12px 0 14px}h1{font-size:clamp(28px,2.7vw,38px)}.meta{margin-bottom:6px}.count{top:14px;width:104px;height:104px;font-size:52px}.hint{margin-top:8px;font-size:17px}
+ .row{margin-top:16px}.reply{margin-top:10px;min-height:46px}.verdict button{min-height:48px}.sound{margin-top:6px}.log{margin-bottom:0}
+ article{min-height:204px;padding-bottom:12px}article.out{min-height:174px}.lamps{padding-block:8px}.num{font-size:54px;margin-top:8px}
+ @container(min-width:230px){.num{font-size:80px}}@container(min-width:300px){.pts{top:42px;font-size:48px}}
+}
+@media(max-width:1000px){.desks{grid-template-columns:repeat(min(5,var(--n)),minmax(0,1fr))}article{min-height:200px}article.out{min-height:170px}}
+@media(max-width:650px){
+ header{padding:12px 0;gap:0 18px}.logo{font-size:30px}.stages li:not([aria-current]){display:none}
+ #tools button{padding-inline:8px;font-size:15px}#tools{margin-right:-8px}
+ .floor{padding:14px 0 22px}.floor:has(.count) :is(h1,.hint){margin-right:0}
+ .count{position:static;order:1;margin-left:auto;width:64px;height:64px;font-size:32px;background:radial-gradient(circle closest-side,var(--deep) calc(100% - 6px),transparent calc(100% - 5px)),conic-gradient(var(--gold) var(--p),var(--line) 0)}.hint{font-size:17px}.row{margin-top:20px}.reply{margin-top:14px}
+ .row label{width:100%;justify-content:space-between;margin:0}.row>select{width:100%}.row label select{min-width:110px}
+ .start{width:100%}.verdict button:not(.quiet){flex:1}
+ .desks{grid-template-columns:1fr;gap:3px;padding-bottom:16px}
+ article,article.out{container-type:normal;display:grid;grid-template-columns:36px minmax(0,1fr) auto auto;align-items:center;column-gap:10px;min-height:58px;margin:0;padding:7px 12px;border-radius:4px}
+ .num{grid-area:1/1/4/2;font-size:40px;margin:0}
+ .lamps{grid-area:1/3/4/4;gap:6px;margin:0;padding:7px 8px;border-radius:20px}.lamps i{width:12px;height:12px}
+ h2,article input{grid-column:2;margin:0}.pts{grid-column:2;font-size:20px;margin:0}.state{grid-column:2;margin:0}
+ h2:last-child,h2:has(+.pick){grid-row:1/4}
+ article:has(.pick) .num{grid-area:1/1/5/2}
+ article:has(.pick) .lamps{grid-area:4/2/5/3;justify-self:start;background:none;padding:6px 0 2px}
+ .row .quiet,.row>.quiet:first-child{padding-inline:0;margin:0 14px 0 0;min-height:44px}
+ .setup input{grid-column:2/5}.setup .lamps{display:none}
+ article>:has(+.pick){margin-bottom:0}
+ .pick{grid-area:1/4/5/5;padding:8px 12px;margin:0}
+}
+/* telewizor i duży monitor */
+@media(min-width:1700px) and (min-height:860px){main{zoom:1.3;min-height:calc(100vh / 1.3)}}
+@media(prefers-reduced-motion:reduce){.lamps .lost{animation:none}}
+</style>
+<main><header><div class="logo">1 z 10</div><ol class="stages" id="stages"></ol><div id="tools"></div></header><div id="app"></div></main>
+<script>
+const bank=[["Geografia","Która europejska stolica leży nad Wełtawą?","Praga"],["Geografia","Jak nazywa się największa wyspa Morza Śródziemnego?","Sycylia"],["Geografia","W którym kraju leży miasto Porto?","W Portugalii"],["Geografia","Który ocean oblewa Peru?","Ocean Spokojny"],["Geografia","Jak nazywa się stolica Kanady?","Ottawa"],["Geografia","Która cieśnina oddziela Hiszpanię od Maroka?","Gibraltarska"],["Geografia","Jak nazywa się najwyższy szczyt Afryki?","Kilimandżaro (Uhuru)"],["Geografia","Która rzeka przepływa przez Wiedeń, Bratysławę i Budapeszt?","Dunaj"],["Geografia","W jakim państwie znajduje się Angkor Wat?","W Kambodży"],["Geografia","Jakie dwa państwa leżą na wyspie Haiti?","Haiti i Dominikana"],["Geografia","Które morze oddziela Afrykę od Półwyspu Arabskiego?","Morze Czerwone"],["Geografia","Na jakim kontynencie leży pustynia Atakama?","W Ameryce Południowej"],["Polska","Jak nazywa się najgłębsze jezioro Polski?","Hańcza"],["Polska","Nad jaką rzeką leży Wrocław?","Nad Odrą"],["Polska","Które miasto słynie z rogali świętomarcińskich?","Poznań"],["Polska","W którym paśmie górskim leży Śnieżka?","W Karkonoszach"],["Polska","W jakim mieście znajduje się Brama Żuraw nad Motławą?","W Gdańsku"],["Polska","Która rzeka tworzy przełom w Pieninach na granicy ze Słowacją?","Dunajec"],["Polska","W jakim mieście znajduje się ulica Piotrkowska znana z Alei Gwiazd?","W Łodzi"],["Polska","Jak nazywa się największe pod względem powierzchni jezioro Polski?","Śniardwy"],["Polska","W którym województwie leży Zamość?","W lubelskim"],["Polska","Na jakiej wyspie leżą Międzyzdroje?","Na Wolinie"],["Polska","Który park narodowy słynie z ruchomych wydm koło Łeby?","Słowiński Park Narodowy"],["Polska","W którym mieście urodził się Mikołaj Kopernik?","W Toruniu"],["Historia","W którym roku Polska przyjęła chrzest za panowania Mieszka I?","W 966 roku"],["Historia","Kto był pierwszym koronowanym królem Polski?","Bolesław Chrobry"],["Historia","Który polski król dowodził odsieczą wiedeńską w 1683 roku?","Jan III Sobieski"],["Historia","Jak nazywał się ostatni król Polski?","Stanisław August Poniatowski"],["Historia","W którym stuleciu rozpoczęła się rewolucja francuska?","W XVIII wieku"],["Historia","Który wulkan zniszczył Pompeje w 79 roku?","Wezuwiusz"],["Historia","Jak nazywał się pierwszy cesarz rzymski?","Oktawian August"],["Historia","W którym roku runął mur berliński?","W 1989 roku"],["Historia","Który zakon rycerski zbudował zamek w Malborku?","Krzyżacy"],["Historia","Który faraon został pochowany w grobowcu odkrytym w 1922 roku przez Howarda Cartera?","Tutanchamon"],["Historia","W którym mieście w 1569 roku zawarto unię Polski i Litwy?","W Lublinie"],["Historia","Jak nazywał się pierwszy prezydent II Rzeczypospolitej?","Gabriel Narutowicz"],["Przyroda","Ile par odnóży krocznych ma pająk?","Cztery"],["Przyroda","Który ptak potrafi latać do tyłu w sposób ciągły?","Koliber"],["Przyroda","Jak nazywa się larwa żaby?","Kijanka"],["Przyroda","Czy orka jest rybą, czy ssakiem?","Ssakiem"],["Przyroda","Z jakiego drzewa spadają żołędzie?","Z dębu"],["Przyroda","Który polski iglak zrzuca na zimę wszystkie igły?","Modrzew"],["Przyroda","Jak nazywa się zielony barwnik potrzebny roślinom do fotosyntezy?","Chlorofil"],["Przyroda","Który gad zmienia ubarwienie i może poruszać oczami niezależnie od siebie?","Kameleon"],["Przyroda","Jak nazywa się największy współcześnie żyjący ssak?","Płetwal błękitny"],["Przyroda","Ile serc ma ośmiornica?","Trzy"],["Przyroda","Które zwierzę buduje żeremia?","Bóbr"],["Przyroda","Jak nazywa się nauka o grzybach?","Mykologia"],["Nauka","Jaki pierwiastek ma symbol K?","Potas"],["Nauka","W jakich jednostkach układu SI mierzy się moc?","W watach"],["Nauka","Którego gazu jest najwięcej w atmosferze Ziemi?","Azotu"],["Nauka","Jak nazywa się przemiana lodu bezpośrednio w parę wodną?","Sublimacja"],["Nauka","Który metal jest cieczą w temperaturze 20°C przy normalnym ciśnieniu?","Rtęć"],["Nauka","Jak nazywa się przyrząd do pomiaru ciśnienia atmosferycznego?","Barometr"],["Nauka","Który pierwiastek ma liczbę atomową 1?","Wodór"],["Nauka","Czy dźwięk rozchodzi się w próżni?","Nie"],["Nauka","Jak nazywa się jednostka oporu elektrycznego w układzie SI?","Om"],["Nauka","Z atomów którego pierwiastka składa się diament?","Węgla"],["Nauka","Który narząd człowieka produkuje insulinę?","Trzustka"],["Nauka","Jak nazywa się najdłuższa kość w ciele człowieka?","Kość udowa"],["Kosmos","Która planeta leży najbliżej Słońca?","Merkury"],["Kosmos","Jak nazywa się galaktyka, w której znajduje się Ziemia?","Droga Mleczna"],["Kosmos","Która planeta ma Wielką Czerwoną Plamę?","Jowisz"],["Kosmos","Jak miał na nazwisko pierwszy człowiek w kosmosie?","Gagarin"],["Kosmos","Fobos i Deimos to księżyce której planety?","Marsa"],["Kosmos","Która planeta słynie z rozległych, jasnych pierścieni widocznych przez niewielki teleskop?","Saturn"],["Kosmos","Jak nazywa się naturalny satelita Ziemi?","Księżyc"],["Kosmos","Która gwiazda znajduje się najbliżej Ziemi?","Słońce"],["Kosmos","Czy rok świetlny jest jednostką czasu, czy odległości?","Odległości"],["Kosmos","Jak nazywał się pierwszy człowiek, który stanął na Księżycu?","Neil Armstrong"],["Kosmos","Między orbitami których planet znajduje się główny pas planetoid?","Marsa i Jowisza"],["Kosmos","W której fazie Księżyc znajduje się między Ziemią a Słońcem?","Nów"],["Literatura","Kto napisał „Zemstę” z Cześnikiem i Rejentem?","Aleksander Fredro"],["Literatura","Jak nazywa się kupiec zakochany w Izabeli Łęckiej w „Lalce”?","Stanisław Wokulski"],["Literatura","Kto stworzył postać Sherlocka Holmesa?","Arthur Conan Doyle"],["Literatura","Jakie imię nosił przyjaciel Kubusia Puchatka, jedyny chłopiec wśród głównych bohaterów?","Krzyś"],["Literatura","Kto napisał powieść „Quo vadis”?","Henryk Sienkiewicz"],["Literatura","Jakie nazwisko nosił Sancho, giermek Don Kichota?","Pansa (Panza)"],["Literatura","Na jaką literę zaczynały się imiona uczniów Akademii pana Kleksa?","Na A"],["Literatura","Który poeta napisał „Treny” po śmierci Urszulki?","Jan Kochanowski"],["Literatura","Kto jest autorem powieści „Rok 1984”?","George Orwell"],["Literatura","Która polska noblistka napisała „Księgi Jakubowe”?","Olga Tokarczuk"],["Literatura","Ile ksiąg liczy „Pan Tadeusz”?","Dwanaście"],["Literatura","Jak nazywa się kapitan łodzi podwodnej Nautilus w powieści Juliusza Verne’a?","Nemo"],["Język polski","Jak brzmi liczba mnoga słowa „oko” w znaczeniu narządu wzroku?","Oczy"],["Język polski","Który przypadek odpowiada na pytania „komu, czemu”?","Celownik"],["Język polski","Jak nazywa się wyraz o przeciwnym znaczeniu do innego wyrazu?","Antonim"],["Język polski","Jak brzmi stopień wyższy przymiotnika „zły”?","Gorszy"],["Język polski","Co oznacza związek frazeologiczny „rzucać słowa na wiatr”?","Obiecywać bez zamiaru dotrzymania słowa lub mówić bez pokrycia"],["Język polski","Ile głosek oznacza „sz” w słowie „szafa”?","Jedną"],["Język polski","Jak nazywamy wyraz czytany tak samo od lewej i od prawej, na przykład „kajak”?","Palindrom"],["Język polski","Jaką częścią mowy jest słowo „wczoraj” w zdaniu „Wczoraj padało”?","Przysłówkiem"],["Język polski","Jak brzmi forma wołacza imienia „Piotr”?","Piotrze"],["Język polski","Dokończ przysłowie „Gdzie kucharek sześć…”","Tam nie ma co jeść"],["Język polski","Co oznacza zwrot „wywiesić białą flagę”?","Poddać się"],["Język polski","Jak nazywa się znak złożony z trzech kolejnych kropek?","Wielokropek"],["Sztuka","Kto namalował „Damę z gronostajem”?","Leonardo da Vinci"],["Sztuka","Który malarz stworzył obraz „Bitwa pod Grunwaldem”?","Jan Matejko"],["Sztuka","W którym mieście znajduje się muzeum Prado?","W Madrycie"],["Sztuka","Jak nazywa się technika malowania na świeżym, mokrym tynku?","Fresk"],["Sztuka","Który holenderski malarz stworzył serię obrazów ze słonecznikami i „Gwiaździstą noc”?","Vincent van Gogh"],["Sztuka","Jak nazywa się obraz przedstawiający samego twórcę?","Autoportret"],["Sztuka","Kto wyrzeźbił „Myśliciela”?","Auguste Rodin"],["Sztuka","Który hiszpański malarz przedstawił miękkie zegary na obrazie „Trwałość pamięci”?","Salvador Dalí"],["Sztuka","Jak nazywa się kompozycja z drobnych kawałków szkła lub kamienia?","Mozaika"],["Sztuka","W którym mieście znajduje się Luwr?","W Paryżu"],["Sztuka","Jak nazywa się obraz złożony z trzech połączonych części?","Tryptyk"],["Sztuka","Jak nazywa się podpora, na której malarz ustawia płótno?","Sztaluga"],["Muzyka","Ile strun mają standardowe skrzypce?","Cztery"],["Muzyka","Który polski kompozytor urodził się w Żelazowej Woli?","Fryderyk Chopin"],["Muzyka","Jak nazywa się najniższy z podstawowych głosów męskich?","Bas"],["Muzyka","Kto skomponował cykl koncertów „Cztery pory roku”?","Antonio Vivaldi"],["Muzyka","Jak nazywa się pałeczka dyrygenta?","Batuta"],["Muzyka","Ilu muzyków tworzy kwartet?","Czterech"],["Muzyka","Co w muzyce oznacza włoskie słowo „forte”?","Głośno"],["Muzyka","Który kompozytor napisał operę „Halka”?","Stanisław Moniuszko"],["Muzyka","Jak nazywa się znak podwyższający dźwięk o pół tonu?","Krzyżyk"],["Muzyka","Z którego angielskiego miasta pochodził zespół The Beatles?","Z Liverpoolu"],["Muzyka","Ile półtonów liczy oktawa w stroju równomiernie temperowanym?","Dwanaście"],["Muzyka","Jak nazywa się śpiew bez akompaniamentu instrumentów?","A cappella"],["Sport","Ile punktów jest wart celny rzut wolny w koszykówce?","Jeden"],["Sport","Ilu graczy jednej drużyny przebywa na boisku w siatkówce halowej przy pełnym składzie?","Sześciu"],["Sport","W jakim sporcie rozgrywany jest turniej Wimbledon?","W tenisie"],["Sport","Jak nazywa się krążek używany w hokeju na lodzie po angielsku?","Puck"],["Sport","W którym sporcie używa się floretu?","W szermierce"],["Sport","Ile kół widnieje na fladze olimpijskiej?","Pięć"],["Sport","Jaką długość ma bieg maratoński z dokładnością do metra?","42 km i 195 m"],["Sport","W jakim sporcie występuje pozycja libero i gra się przez siatkę?","W siatkówce"],["Sport","Jakiego koloru koszulkę nosi lider klasyfikacji generalnej Tour de France?","Żółtą"],["Sport","Która figura szachowa porusza się po polach tylko jednego koloru, po przekątnych?","Goniec"],["Sport","Ile pól ma szachownica do klasycznych szachów?","64"],["Sport","Jakie dwie dyscypliny łączy biathlon zimowy?","Biegi narciarskie i strzelectwo"],["Matematyka","Ile wynosi 15 procent z 200?","30"],["Matematyka","Ile krawędzi ma sześcian?","12"],["Matematyka","Jak nazywa się najdłuższy bok trójkąta prostokątnego?","Przeciwprostokątna"],["Matematyka","Ile stopni ma kąt półpełny?","180"],["Matematyka","Jaka jest najmniejsza liczba pierwsza?","2"],["Matematyka","Ile wynosi pierwiastek kwadratowy ze 144?","12"],["Matematyka","Jaka liczba rzymska kryje się pod zapisem XL?","40"],["Matematyka","Ile osi symetrii ma kwadrat?","Cztery"],["Matematyka","Ile minut to dwie i trzy czwarte godziny?","165"],["Matematyka","Ile razy wzrośnie pole kwadratu, jeśli podwoimy długość jego boku?","Cztery razy"],["Matematyka","Ile ścian ma czworościan?","Cztery"],["Matematyka","Jaki jest wynik dzielenia jednej drugiej przez jedną czwartą?","2"],["Kuchnia","Z jakiej rośliny robi się tofu?","Z soi"],["Kuchnia","Która przyprawa nadaje tradycyjnej paelli żółty kolor i pochodzi ze znamion krokusa?","Szafran"],["Kuchnia","Z jakiego kraju pochodzi zupa pho?","Z Wietnamu"],["Kuchnia","Jak nazywa się włoski deser z mascarpone i biszkoptami nasączonymi kawą?","Tiramisu"],["Kuchnia","Co jest głównym składnikiem guacamole?","Awokado"],["Kuchnia","Z jakiego zboża powstaje kasza jaglana?","Z prosa"],["Kuchnia","Które warzywo jest podstawą tradycyjnego bigosu?","Kapusta"],["Kuchnia","Z jakich orzechów tradycyjnie robi się marcepan?","Z migdałów"],["Kuchnia","Jak nazywa się hiszpańska zupa na zimno z pomidorów i innych warzyw?","Gazpacho"],["Kuchnia","Z jakiej rośliny pochodzą ziarna używane do przygotowania tahini?","Z sezamu"],["Kuchnia","Który włoski ser ma nazwę związaną z miastem Parma i jest często ścierany na makaron?","Parmezan"],["Kuchnia","Jak nazywa się proces, dzięki któremu drożdże w cieście wytwarzają dwutlenek węgla i etanol?","Fermentacja alkoholowa"],["Film","Kto wyreżyserował film „Rejs” z 1970 roku?","Marek Piwowski"],["Film","Który aktor zagrał Jacka w filmie „Titanic” Jamesa Camerona?","Leonardo DiCaprio"],["Film","W którym mieście odbywa się festiwal filmowy, na którym przyznawana jest Złota Palma?","W Cannes"],["Film","Jak nazywa się zielony ogr, który poślubił Fionę?","Shrek"],["Film","Kto wyreżyserował polską komedię „Miś”?","Stanisław Bareja"],["Film","Jak potocznie nazywa się nagrodę amerykańskiej Akademii Filmowej?","Oscar"],["Film","W jakim mieście rozgrywa się akcja serialu „Ojciec Mateusz”?","W Sandomierzu"],["Film","Który aktor zagrał główną rolę w filmie „Forrest Gump”?","Tom Hanks"],["Film","Jak nazywa się fikcyjna wieś z serialu „Ranczo”?","Wilkowyje"],["Film","Jakie imię nosi syn Mufasy w filmie „Król Lew”?","Simba"],["Film","Który reżyser nakręcił „Szczęki” oraz „E.T.”?","Steven Spielberg"],["Film","Jaki numer ma agent James Bond?","007"],["Geografia","Jak nazywa się stolica Nowej Zelandii?","Wellington"],["Geografia","Która rzeka wypływa z jeziora Bajkał?","Angara"],["Geografia","Które państwo jest w całości otoczone przez Republikę Południowej Afryki?","Lesotho"],["Geografia","Jak nazywa się cieśnina łącząca Morze Czarne z morzem Marmara?","Bosfor"],["Geografia","Na terytorium którego państwa leży najwyższy szczyt Andów, Aconcagua?","Argentyny"],["Polska","Które dwa miasta są siedzibami wojewody i sejmiku województwa kujawsko-pomorskiego?","Bydgoszcz i Toruń"],["Polska","Jak nazywa się najwyższy szczyt Bieszczadów po polskiej stronie granicy?","Tarnica"],["Polska","Do której rzeki wpada Warta w Kostrzynie?","Do Odry"],["Polska","W którym mieście przy Rynku Wielkim stoją słynne kamienice ormiańskie i ratusz z wachlarzowymi schodami?","W Zamościu"],["Historia","Jak nazywał się ostatni król Polski z dynastii Piastów?","Kazimierz III Wielki"],["Historia","Który władca Francji wydał edykt nantejski w 1598 roku?","Henryk IV Burbon"],["Historia","Jak nazywał się kartagiński wódz, który podczas drugiej wojny punickiej przeprawił armię przez Alpy?","Hannibal"],["Historia","W którym roku doszło do pierwszego rozbioru Polski?","W 1772 roku"],["Historia","W jakim mieście obradował kongres europejski zakończony w czerwcu 1815 roku?","W Wiedniu"],["Historia","Który polski król zginął w bitwie pod Warną?","Władysław III Warneńczyk"],["Przyroda","Jak nazywa się zjawisko sezonowego zapadania zwierząt w sen letni?","Estywacja"],["Przyroda","Który narząd ryb kostnoszkieletowych pozwala wielu z nich regulować wyporność?","Pęcherz pławny"],["Przyroda","Jak nazywa się nauka o owadach?","Entomologia"],["Przyroda","Do której gromady kręgowców należy salamandra plamista?","Do płazów"],["Nauka","Jak nazywa się najmniejsza kosteczka słuchowa człowieka?","Strzemiączko"],["Nauka","Jaki pierwiastek chemiczny ma symbol W?","Wolfram"],["Nauka","Jak nazywa się jednostka częstotliwości w układzie SI?","Herc"],["Nauka","Który fizyk sformułował zasadę nieoznaczoności?","Werner Heisenberg"],["Nauka","Jak nazywamy atomy tego samego pierwiastka różniące się liczbą neutronów?","Izotopy"],["Kosmos","Jak nazywa się największy księżyc Saturna?","Tytan"],["Kosmos","Która planeta obraca się wokół własnej osi wolniej, niż obiega Słońce?","Wenus"],["Kosmos","Jak nazywa się punkt orbity Ziemi położony najbliżej Słońca?","Peryhelium"],["Literatura","Kto napisał powieść „Sto lat samotności”?","Gabriel García Márquez"],["Literatura","Jak nazywa się narrator i zarazem lekarz w powieści „Dżuma” Alberta Camusa?","Bernard Rieux"],["Literatura","W którym dramacie Stanisława Wyspiańskiego pojawia się Wernyhora z misją dla Gospodarza?","W „Weselu”"],["Literatura","Jak nazywa się wieś, w której toczy się akcja „Chłopów” Reymonta?","Lipce"],["Literatura","Kto napisał zbiór opowiadań „Sklepy cynamonowe”?","Bruno Schulz"],["Język polski","Jak nazywa się środek stylistyczny polegający na powtarzaniu tego samego słowa na początku kolejnych wersów?","Anafora"],["Język polski","Jak nazywa się zestawienie sprzecznych znaczeniowo wyrazów, na przykład „żywy trup”?","Oksymoron"],["Język polski","Jak brzmi forma dopełniacza liczby mnogiej rzeczownika „przyjaciel”?","Przyjaciół"],["Sztuka","Który hiszpański malarz jest autorem obrazu „Guernica”?","Pablo Picasso"],["Sztuka","Jak nazywa się styl architektoniczny, dla którego charakterystyczne są ostrołuki i sklepienia krzyżowo-żebrowe?","Gotyk"],["Sztuka","Kto namalował obraz „Narodziny Wenus” przechowywany w galerii Uffizi?","Sandro Botticelli"],["Muzyka","Który kompozytor stworzył operę „Czarodziejski flet”?","Wolfgang Amadeus Mozart"],["Muzyka","Jak nazywa się najniższy z czterech standardowych instrumentów smyczkowych orkiestry symfonicznej?","Kontrabas"],["Muzyka","Jakim włoskim terminem określa się stopniowe zwiększanie głośności muzyki?","Crescendo"],["Sport","Jak nazywa się ostatnia konkurencja męskiego dziesięcioboju lekkoatletycznego?","Bieg na 1500 metrów"],["Sport","W której dyscyplinie sportu zdobywa się punkty za przyłożenie i podwyższenie, grając w zespołach piętnastoosobowych?","Rugby union (rugby piętnastoosobowe)"],["Matematyka","Ile przekątnych ma sześciokąt wypukły?","9"],["Matematyka","Jaka jest suma miar kątów wewnętrznych ośmiokąta wypukłego?","1080 stopni"],["Matematyka","Ile różnych wyników, licząc sumy oczek, można uzyskać w jednym rzucie dwiema zwykłymi kostkami?","11, od 2 do 12"],["Kuchnia","Jak nazywa się klarowane masło używane w kuchni indyjskiej?","Ghee"],["Kuchnia","Z jakiego kraju pochodzi tradycyjna pasta miso używana w zupie o tej samej nazwie?","Z Japonii"],["Film","Kto wyreżyserował trylogię filmową „Trzy kolory”?","Krzysztof Kieślowski"],["Film","Który japoński reżyser nakręcił film „Siedmiu samurajów”?","Akira Kurosawa"],["Geografia","Jak nazywa się stolica Mongolii?","Ułan Bator"],["Geografia","Które państwo ma najwięcej stref czasowych, licząc terytoria zamorskie?","Francja"],["Geografia","Jak nazywa się stolica Kazachstanu?","Astana"],["Geografia","Jaka cieśnina oddziela Azję od Ameryki Północnej?","Cieśnina Beringa"],["Geografia","Które państwo nosiło dawniej nazwę Cejlon?","Sri Lanka"],["Geografia","Jak nazywa się największe jezioro Afryki?","Jezioro Wiktorii"],["Geografia","Jak nazywa się stolica Australii?","Canberra"],["Geografia","Jak nazywa się najgłębszy rów oceaniczny na Ziemi?","Rów Mariański"],["Polska","Jak nazywa się najwyższy szczyt Gór Świętokrzyskich?","Łysica"],["Polska","Nad jaką rzeką leży Rzeszów?","Nad Wisłokiem"],["Polska","Który park narodowy w Polsce ma najmniejszą powierzchnię?","Ojcowski Park Narodowy"],["Polska","Które województwo ma najmniejszą powierzchnię?","Opolskie"],["Polska","Który kanał słynie z pochylni, po których statki jadą po szynach?","Kanał Elbląski"],["Polska","W którym mieście można oglądać Panoramę Racławicką?","We Wrocławiu"],["Polska","Nad jaką rzeką leży Białystok?","Nad Białą"],["Polska","Jak nazywa się najwyższy szczyt polskich Beskidów?","Babia Góra (Diablak)"],["Historia","W którym roku odbyła się bitwa pod Grunwaldem?","W 1410 roku"],["Historia","Który hetman pokonał Szwedów pod Kircholmem w 1605 roku?","Jan Karol Chodkiewicz"],["Historia","W którym roku Turcy osmańscy zdobyli Konstantynopol?","W 1453 roku"],["Historia","Jak nazywała się ostatnia królowa Egiptu z dynastii Ptolemeuszy?","Kleopatra VII"],["Historia","Jak nazywa się traktat pokojowy z Niemcami podpisany w czerwcu 1919 roku?","Traktat wersalski"],["Historia","Który polski matematyk złamał szyfr Enigmy razem z Różyckim i Zygalskim?","Marian Rejewski"],["Historia","Kto stanął na czele powstania kozackiego, które wybuchło w 1648 roku?","Bohdan Chmielnicki"],["Historia","Kto został królem Polski w wyniku pierwszej wolnej elekcji w 1573 roku?","Henryk Walezy"],["Przyroda","Który ptak osiąga największą prędkość podczas lotu nurkowego?","Sokół wędrowny"],["Przyroda","Z ilu jam składa się serce ssaka?","Z czterech"],["Przyroda","Jak nazywa się największa żyjąca jaszczurka?","Waran z Komodo"],["Przyroda","Jakie ssaki jako jedyne potrafią aktywnie latać?","Nietoperze"],["Przyroda","Jak nazywa się nauka o ptakach?","Ornitologia"],["Przyroda","Do jakiej rodziny ssaków należy ryś?","Do kotowatych"],["Przyroda","Jak nazywa się stadium rozwoju motyla między gąsienicą a dorosłym owadem?","Poczwarka"],["Przyroda","Jak nazywa się tkanka, która przewodzi wodę z korzeni do liści?","Drewno (ksylem)"],["Nauka","Jaki pierwiastek ma symbol Sn?","Cyna"],["Nauka","Jaki pierwiastek ma symbol Sb?","Antymon"],["Nauka","Jak nazywa się jednostka ładunku elektrycznego w układzie SI?","Kulomb"],["Nauka","Który uczony ogłosił w 1869 roku układ okresowy pierwiastków?","Dmitrij Mendelejew"],["Nauka","Jaki kwas znajduje się w soku żołądkowym człowieka?","Kwas solny"],["Nauka","Kto odkrył penicylinę?","Alexander Fleming"],["Nauka","Jak nazywają się komórki krwi, które transportują tlen?","Erytrocyty (krwinki czerwone)"],["Nauka","Jak nazywa się zmiana częstotliwości fali wywołana ruchem jej źródła względem obserwatora?","Efekt Dopplera"],["Kosmos","Która planeta karłowata ma największą średnicę?","Pluton"],["Kosmos","Jak nazywa się największy księżyc w Układzie Słonecznym?","Ganimedes"],["Kosmos","Jak nazywał się pierwszy sztuczny satelita Ziemi?","Sputnik 1"],["Kosmos","Jak nazywa się gwiazda położona najbliżej Słońca?","Proxima Centauri"],["Kosmos","Jak nazywa się najwyższy wulkan na Marsie?","Olympus Mons"],["Kosmos","Kto był pierwszym Polakiem w kosmosie?","Mirosław Hermaszewski"],["Kosmos","Jak nazywa się granica czarnej dziury, spoza której nie wydostaje się nawet światło?","Horyzont zdarzeń"],["Kosmos","Który astronom sformułował trzy prawa ruchu planet?","Johannes Kepler"],["Literatura","Kto napisał „Zbrodnię i karę”?","Fiodor Dostojewski"],["Literatura","Kto jest autorem „Ferdydurke”?","Witold Gombrowicz"],["Literatura","Kto napisał „Boską komedię”?","Dante Alighieri"],["Literatura","Który poeta prowadzi Dantego przez Piekło w „Boskiej komedii”?","Wergiliusz"],["Literatura","Kto napisał powieść „Proces” o Józefie K.?","Franz Kafka"],["Literatura","Kto jest autorem powieści „Solaris”?","Stanisław Lem"],["Literatura","Kto napisał „Mistrza i Małgorzatę”?","Michaił Bułhakow"],["Literatura","Jak nazywa się główny bohater „Przedwiośnia” Stefana Żeromskiego?","Cezary Baryka"],["Język polski","Jak nazywa się wyraz naśladujący dźwięk, na przykład „szeleścić”?","Onomatopeja (wyraz dźwiękonaśladowczy)"],["Język polski","Jak nazywa się nadawanie zwierzętom i przedmiotom cech ludzkich w poezji?","Uosobienie (personifikacja)"],["Język polski","Co oznacza wyrażenie „pyrrusowe zwycięstwo”?","Zwycięstwo okupione zbyt dużymi stratami"],["Język polski","Co oznacza wyrażenie „syzyfowa praca”?","Ciężka praca, która nie przynosi efektu"],["Język polski","Jak nazywa się wyraz utworzony z pierwszych liter nazwy, na przykład PKP?","Skrótowiec"],["Język polski","Jak nazywają się wyrazy o tym samym brzmieniu i różnych znaczeniach, na przykład „zamek”?","Homonimy"],["Język polski","Co oznacza słowo „adwersarz”?","Przeciwnik"],["Język polski","Ile przypadków ma deklinacja w języku polskim?","Siedem"],["Sztuka","Kto namalował „Krzyk”?","Edvard Munch"],["Sztuka","Kto namalował „Dziewczynę z perłą”?","Johannes Vermeer"],["Sztuka","Kto namalował freski na sklepieniu Kaplicy Sykstyńskiej?","Michał Anioł"],["Sztuka","Który polski malarz stworzył „Szał uniesień”?","Władysław Podkowiński"],["Sztuka","Kto wyrzeźbił ołtarz główny w bazylice Mariackiej w Krakowie?","Wit Stwosz"],["Sztuka","Który architekt zaprojektował bazylikę Sagrada Família w Barcelonie?","Antoni Gaudí"],["Sztuka","Jaki kierunek w malarstwie wziął nazwę od obrazu Claude’a Moneta?","Impresjonizm"],["Sztuka","Kto namalował „Straż nocną”?","Rembrandt"],["Muzyka","Kto skomponował utwór „Dla Elizy”?","Ludwig van Beethoven"],["Muzyka","Kto skomponował balet „Jezioro łabędzie”?","Piotr Czajkowski"],["Muzyka","Kto skomponował operę „Carmen”?","Georges Bizet"],["Muzyka","Ile klawiszy ma standardowy fortepian?","88"],["Muzyka","Kto skomponował „Bolero” z powtarzającym się rytmem werbla?","Maurice Ravel"],["Muzyka","Który polski kompozytor napisał balet „Harnasie”?","Karol Szymanowski"],["Muzyka","Jak nazywa się najwyższy głos kobiecy?","Sopran"],["Muzyka","Jak nazywał się wokalista zespołu Queen, który zmarł w 1991 roku?","Freddie Mercury"],["Sport","W którym mieście odbyły się pierwsze nowożytne igrzyska olimpijskie w 1896 roku?","W Atenach"],["Sport","Ile dołków ma pełnowymiarowe pole golfowe?","18"],["Sport","Ile punktów daje trafienie w sam środek tarczy do darta?","50"],["Sport","Ilu zawodników jednej drużyny, licząc z bramkarzem, gra na boisku w piłce ręcznej?","Siedmiu"],["Sport","Z jakiego kraju wywodzi się taekwondo?","Z Korei"],["Sport","Jak nazywa się zdobycie trzech goli w meczu przez jednego zawodnika?","Hat-trick"],["Sport","Który polski skoczek narciarski zdobył złoto olimpijskie w Sapporo w 1972 roku?","Wojciech Fortuna"],["Sport","Na jakiej wysokości zawieszona jest siatka w siatkówce seniorów mężczyzn?","2,43 m"],["Matematyka","Ile wynosi suma liczb naturalnych od 1 do 100?","5050"],["Matematyka","Ile wynosi 2 do potęgi dziesiątej?","1024"],["Matematyka","Ile jest 13 razy 17?","221"],["Matematyka","Ile wynosi silnia z liczby 5?","120"],["Matematyka","Jaką liczbę oznacza rzymska cyfra D?","500"],["Matematyka","Ile wierzchołków ma dwunastościan foremny?","20"],["Matematyka","Ile jest liczb pierwszych mniejszych od 20?","Osiem"],["Matematyka","Jaka liczba następuje po 13 i 21 w ciągu Fibonacciego?","34"],["Kuchnia","Jaki ser jest składnikiem tradycyjnej sałatki greckiej?","Feta"],["Kuchnia","Jaka roślina strączkowa jest podstawą hummusu?","Ciecierzyca"],["Kuchnia","Jak nazywa się ostra zielona pasta podawana do sushi?","Wasabi"],["Kuchnia","Jak nazywa się prowansalska potrawa z duszonych bakłażanów, cukinii, papryki i pomidorów?","Ratatouille"],["Kuchnia","Z jakiego mleka robi się przede wszystkim tradycyjny oscypek?","Z owczego"],["Kuchnia","Jak nazywa się sos z Genui z bazylii, orzeszków piniowych, sera i oliwy?","Pesto"],["Kuchnia","Z jakiego kraju pochodzi kimchi?","Z Korei"],["Kuchnia","Jakim włoskim zwrotem określa się makaron ugotowany na półtwardo?","Al dente"],["Film","Kto wyreżyserował „Ojca chrzestnego”?","Francis Ford Coppola"],["Film","Kto wyreżyserował „Pianistę” z Adrienem Brodym?","Roman Polański"],["Film","Kto wyreżyserował „Psychozę” z 1960 roku?","Alfred Hitchcock"],["Film","Kto wyreżyserował nagrodzoną Oscarem „Idę”?","Paweł Pawlikowski"],["Film","Kto wyreżyserował „Pulp Fiction”?","Quentin Tarantino"],["Film","Kto skomponował muzykę do „Gwiezdnych wojen” z 1977 roku?","John Williams"],["Film","Kto wyreżyserował „Popiół i diament” ze Zbigniewem Cybulskim?","Andrzej Wajda"],["Film","W którym filmie Stanleya Kubricka występuje komputer HAL 9000?","„2001: Odyseja kosmiczna”"]]
+
+const el=id=>document.getElementById(id),key='rodzinnyQuizV1',fresh=()=>({stage:0,n:10,start:1,limit:40,names:Array(10).fill(''),q:0})
+let s=fresh(),historyList=[],saved=true
+try{let data=JSON.parse(localStorage.getItem(key));if(data){s=data.s;historyList=data.historyList;for(const state of [s,...historyList])if(state.deck)for(let i=data.size??168;i<bank.length;i++)state.deck.splice(Math.floor(Math.random()*(state.deck.length+1)),0,i)}}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify({s,historyList,size:bank.length}));saved=true}catch{saved=false}el('msg').textContent=saved?'':'Nie można zapisać gry. Nie zamykaj tej karty.'}
+function change(fn){historyList.push(structuredClone(s));if(historyList.length>300)historyList.shift();fn();render()}
+function undo(){if(historyList.length){s=historyList.pop();render()}}
+const esc=v=>v.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;'),name=i=>s.names[i].trim()||'Gracz '+(i+1),alive=()=>s.players.filter(p=>p.life),next=()=>s.players.filter(p=>p.turns<2).sort((a,b)=>a.turns-b.turns)[0]?.id
+function start(){change(()=>{s.players=Array.from({length:s.n},(_,id)=>({id,life:3,pts:0,turns:0}));s.stage=s.start;draw();s.last='Gra rozpoczęta'})}
+function advance(){change(()=>{s.owner=s.target=null;s.cursor=0;s.q=0;s.stage=s.stage===1&&alive().length>3?2:3;if(s.stage===3){for(let p of alive()){p.pts=p.life;p.life=3;p.final=true}}s.last='Rozpoczęto kolejny etap'})}
+
+function respondent(){
+ if(s.stage===1)return next()
+ if(s.stage===2&&s.owner==null)return s.target?? (alive().find(p=>p.id>=(s.cursor||0))||alive()[0])?.id
+ if(s.stage===3&&alive().length===1)return alive()[0].id
+ return s.target
+}
+function eligible(){
+ let pool=alive().filter(p=>s.stage===3||p.id!==s.owner)
+ if(s.first&&s.stage===2){
+ let half=pool.filter(p=>p.id>=Math.ceil(s.n/2))
+ if(half.length)return half
+ }
+ return pool
+}
+function pick(i){if(s.target!=null||!eligible().some(p=>p.id===i))return;change(()=>{s.target=i;s.first=false})}
+function answer(i,value){
+if(!s.visible||(i!==respondent()&&!(i===-1&&s.stage===3&&s.owner==null&&respondent()==null)))return
+if(value)value=s.stage===3&&(i===s.owner||s.solo!=null)?20:10
+signal(value>0);blink=i<0?null:{id:i,life:s.players[i].life};change(()=>{
+let p=s.players[i],f=s.stage===3
+s.q++;draw();s.last='Pytanie '+s.q+': '+(p?name(i)+', '+(value?(f?'+'+value+' pkt':'dobrze'):'błąd'):'bez odpowiedzi')
+if(p){p.turns++;if(!value){p.life--;if(s.stage===1&&p.life===1)p.life=0}else if(f)p.pts+=value}
+
+if(s.stage===2){
+ if(value){s.first=s.owner==null;s.owner=i}
+ else if(s.owner==null)s.cursor=i+1
+}
+if(f){
+ if(value){
+ p.hits=(p.hits||0)+1
+ if(s.opened||p.hits>=3){s.opened=true;s.owner=i}
+ }else if(i===s.owner)s.owner=null
+ if(alive().length===1)s.solo=alive()[0].id
+ if(s.q>=s.limit||!alive().length)finish()
+}
+s.target=null
+})}
+function finish(){if(s.stage===3)for(let p of alive()){p.bonus=p.life*10;p.pts+=p.bonus}s.stage=4}
+function reset(){if(s.stage===4||confirm('Rozpocząć nową grę? Możesz cofnąć tę zmianę.'))change(()=>{s={...fresh(),deck:s.deck,names:s.names,n:s.n,start:s.start,limit:s.limit}})}
+function options(values,sel){return values.map(x=>'<option '+(x===sel?'selected':'')+'>'+x+'</option>').join('')}
+
+function draw(){
+ if(!s.deck?.length){s.deck=bank.map((_,i)=>i);for(let i=s.deck.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[s.deck[i],s.deck[j]]=[s.deck[j],s.deck[i]]}
+ if(s.deck.at(-1)===s.card)s.deck.reverse()}
+ s.card=s.deck.pop();s.show=false;s.visible=false
+}
+
+let muted=false,ctx
+try{muted=localStorage.getItem('quizMuted')==='1'}catch{}
+function signal(ok){
+ if(muted)return
+ try{
+ ctx??=new (window.AudioContext||window.webkitAudioContext)()
+ if(ctx.state==='suspended')ctx.resume().catch(()=>{})
+ ok?chime(ctx):buzzer(ctx)
+ }catch{}
+}
+// Dobra odpowiedź: dwa dzwonki w górę, G5 i C6
+function chime(c){
+ const t=c.currentTime+.02
+ for(const [note,delay,level] of [[783.99,0,.2],[1046.5,.13,.26]])
+ for(const [ratio,amp,len] of [[1,1,1.1],[2,.28,.6],[3,.1,.3],[4.2,.05,.12]]){
+ const o=c.createOscillator(),g=c.createGain(),start=t+delay
+ o.frequency.value=note*ratio
+ g.gain.setValueAtTime(0,start);g.gain.linearRampToValueAtTime(level*amp,start+.004)
+ g.gain.exponentialRampToValueAtTime(.0001,start+len)
+ o.connect(g);g.connect(c.destination);o.start(start);o.stop(start+len+.02)
+ }
+}
+// Błąd: jeden równy, niski brzęczyk studyjny
+function buzzer(c){
+ const t=c.currentTime+.02,len=.6,g=c.createGain(),low=c.createBiquadFilter()
+ low.type='lowpass';low.frequency.value=1100;low.Q.value=.6
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.11,t+.012)
+ g.gain.setValueAtTime(.11,t+len-.08);g.gain.linearRampToValueAtTime(0,t+len)
+ low.connect(g);g.connect(c.destination)
+ for(const [freq,type] of [[146.8,'sawtooth'],[155.6,'sawtooth'],[73.4,'square']]){
+ const o=c.createOscillator();o.type=type;o.frequency.value=freq
+ o.connect(low);o.start(t);o.stop(t+len+.02)
+ }
+}
+function toggleSound(){muted=!muted;try{localStorage.setItem('quizMuted',+muted)}catch{}render();if(!muted)signal(true)}
+function showCard(){if(s.owner!=null&&respondent()==null)return;s.visible=true;render()}
+function reveal(){s.show=!s.show;render()}
+function replaceCard(){change(()=>{draw();s.visible=true;s.last='Wymieniono pytanie'})}
+
+let blink=null
+function render(){
+let t=s.stage,f=t===3,end=t===4,a=t?alive():[],ready=t===1?next()==null:t===2&&a.length<=3
+let list=t?s.players.filter(p=>!(f||end&&s.players.some(x=>x.final))||p.final||s.start===3):Array.from({length:s.n},(_,id)=>({id}))
+if(end)list.sort((x,y)=>Number(!!y.life)-Number(!!x.life)||y.pts-x.pts)
+let winners=end&&s.solo!=null?[s.players[s.solo]]:end?a.filter(p=>p.pts===list[0].pts):[]
+let play=t&&!end&&!ready
+if(play&&!bank[s.card])draw()
+// Pytanie czeka zakryte tylko wtedy, gdy ktoś kogoś wyznacza
+if(play&&(s.owner==null||s.solo!=null))s.visible=true
+
+let who=play?respondent():null,selecting=play&&who==null&&s.owner!=null,free=play&&f&&who==null&&!selecting
+let double=f&&who!=null&&(who===s.owner||s.solo!=null)
+// Etap 2, nikt jeszcze nie wskazuje: prowadzący może zmienić kolejność
+let reorder=play&&t===2&&s.owner==null&&s.target==null
+let canPick=selecting||free&&s.visible||reorder
+let btn=(label,run,cls='')=>`<button class="${cls}" onclick="${run}">${label}</button>`
+
+let title,hint='',verdict='',meta=play&&f?[`<span class="count" role="img" aria-label="Pytanie ${s.q+1} z ${s.limit}" style="--p:${(s.q+1)/s.limit*100}%">${s.q+1}</span>`]:[],body=''
+let quiet=play&&f?btn('Zakończ finał',"if(confirm('Zakończyć finał i doliczyć premie?'))change(finish)",'quiet'):''
+if(!t){
+ title='Kto dziś gra?';hint='Wpisz imiona na stanowiskach albo zostaw same numery.'
+ body=`<div class="row"><label>Gracze <select onchange="s.n=+this.value;render()">${options([2,3,4,5,6,7,8,9,10],s.n)}</select></label><label>Gramy <select onchange="s.start=+this.value;render()"><option value="1">całą grę</option><option value="3" ${s.start===3?'selected':''}>od razu finał</option></select></label><label>Pytania w finale <select onchange="s.limit=+this.value;save()">${options([5,10,15,20,30,40],s.limit)}</select></label>${btn('Zacznij grę','start()','gold start')}</div>`
+ if(!muted)body+='<div class="row sound">Sprawdź dźwięk: '+btn('dobra odpowiedź','signal(true)','quiet')+btn('błąd','signal(false)','quiet')+'</div>'
+}else if(end){
+ title=winners.length?(winners.length>1?'Remis: ':'Wygrywa ')+winners.map(p=>esc(name(p.id))).join(' i '):'Koniec gry'
+ hint=a.length||s.solo!=null?'':'Nikt nie zachował szans.'
+ body='<div class="row">'+btn('Zagraj ponownie','reset()','gold')+'</div>'
+}else if(ready){
+ title=a.length<=1?'Koniec gry':t===1?'Koniec pierwszej rundy':'Znamy finalistów'
+ hint=a.length?'W grze: '+a.map(p=>esc(name(p.id))).join(', ')+'.':'Nikt nie zachował szans.'
+ body='<div class="row">'+(a.length<=1?btn('Pokaż wynik','change(finish)','gold'):btn(a.length<=3?'Przejdź do finału':'Przejdź do wyznaczania','advance()','gold'))+'</div>'
+}else if(selecting){
+ title='Wskazuje '+esc(name(s.owner))
+ hint=s.first&&t===2&&eligible().some(p=>p.id>=Math.ceil(s.n/2))?'Pierwszy wybór pada na kogoś z drugiej połowy stanowisk.':f?'Wybierz rywala albo weź pytanie na siebie za 20 pkt.':'Wybierz, kto odpowiada na następne pytanie.'
+ if(quiet)body='<div class="row">'+quiet+'</div>'
+}else if(!s.visible){
+ title='Czas na pytanie'
+ body='<div class="row">'+btn('Pokaż pytanie','showCard()','gold')+btn('Zmień wskazanie','undo()')+quiet+'</div>'
+}else{
+ let [cat,q,ans]=bank[s.card]
+
+ // twarda spacja, żeby „i”, „w”, „z” nie zostawały na końcu wiersza
+ title=`<button class="ask" aria-expanded="${!!s.show}" onclick="reveal()">${q.replace(/(^|\s)([aiouwz]) /gi,'$1$2\u00a0')}</button>`;meta.push(cat,...(!free&&f?['Za '+(double?20:10)+' pkt']:[]))
+ body='<div class="row reply">'+(s.show?'<strong>'+ans+'</strong>':'')+'</div>'
+ let note=reorder?'Pytamy po kolei, aż padnie dobra odpowiedź. Możesz też wybrać inne stanowisko.':''
+ if(note)body+='<p class="hint">'+note+'</p>'
+ verdict=(free?btn('Nikt się nie zgłosił','answer(-1,0)','quiet'):btn('Dobrze',`answer(${who},10)`,'yes')+btn('Błąd',`answer(${who},0)`,'no'))+btn('Zmień pytanie','replaceCard()','quiet')+quiet
+}
+
+el('stages').innerHTML=play||ready?['Pierwsza runda','Wyznaczanie','Finał'].map((x,i)=>s.start===3&&i<2?'':`<li ${i+1===t?'aria-current="step"':''}>${x}</li>`).join(''):''
+el('tools').innerHTML=`<button class="quiet" aria-pressed="${!muted}" onclick="toggleSound()">Dźwięk ${muted?'wyłączony':'włączony'}</button><button class="quiet" onclick="undo()" ${historyList.length?'':'disabled'}>Cofnij</button>`+(t?btn('Nowa gra','reset()','quiet'):'')
+
+let desk=p=>{
+ let i=p.id,active=i===who||winners.includes(p),out=t&&!p.life&&!active,owner=play&&i===s.owner&&!active
+ let head=`<div class="num">${i+1}</div>`
+ if(!t)return `<article class="setup"><div class="lamps">${'<i class="on"></i>'.repeat(3)}</div>${head}<input aria-label="Imię gracza ${i+1}" maxlength="24" placeholder="Gracz ${i+1}" value="${esc(s.names[i])}" oninput="s.names[${i}]=this.value;save()"></article>`
+ let lamps=[0,1,2].map(k=>`<i class="${k<p.life?'on':blink?.id===i&&k<blink.life?'lost':''}"></i>`).join('')
+ let state=end?(p.bonus?'w tym '+p.bonus+' pkt za szanse':''):out?'Poza grą':i===who?'Odpowiada':owner?'Wskazuje':t===1?'Pytania: '+p.turns+' z 2':''
+ if(f&&!s.opened&&s.solo==null&&!out)state='Dobrze: '+(p.hits||0)+' z 3'
+ return `<article class="${active?'active':out?'out':owner?'owner':''}"><div class="lamps" role="img" aria-label="Szanse: ${p.life} z 3">${lamps}</div>${head}<h2>${esc(name(i))}</h2>${f||end&&(p.final||s.start===3)?`<div class="pts">${p.pts} pkt</div>`:''}${state?`<div class="state">${state}</div>`:''}${canPick&&!active&&eligible().some(x=>x.id===i)?btn(free?'Zgłasza się':i===s.owner?'Na siebie':'Wskaż',`pick(${i})`,'pick'):''}</article>`
+}
+el('app').innerHTML=`<div class="floor">${meta.length?'<p class="meta">'+meta.map(x=>'<span>'+x+'</span>').join('')+'</p>':''}<h1>${title}</h1>${hint?'<p class="hint">'+hint+'</p>':''}${body}</div><div class="log"><span id="log"></span><span id="msg"></span></div><section class="desks" aria-label="Stanowiska" style="--n:${list.length}">${list.map(desk).join('')}</section>${play?'<div class="row verdict">'+verdict+'</div>':''}`
+el('log').textContent=t?(f||end?s.last||'':(s.last||'').replace(/^Pytanie \d+: /,'')):bank.length+' pytań z '+new Set(bank.map(x=>x[0])).size+' dziedzin. Gra działa bez internetu i sama się zapisuje.'
+blink=null;save()
+}
+render()
+</script></html>
